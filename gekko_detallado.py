@@ -15,14 +15,17 @@ from import_makerworld import STL, assemble, mjcf, SOURCE
 
 
 def numbers(values):
+    """Formatea números para un atributo XML."""
     return ' '.join(f'{v:.10g}' for v in values)
 
 
 def read_mesh(path):
+    """Lee un STL binario como tabla de triángulos."""
     return np.frombuffer(path.read_bytes(), STL, offset=84).copy()
 
 
 def write_mesh(path, triangles):
+    """Escribe un STL binario con cabecera vacía."""
     path.write_bytes(bytes(80) + len(triangles).to_bytes(4, 'little') + triangles.tobytes())
 
 
@@ -46,6 +49,11 @@ def lathe(path, profile):
 
 
 def build(archive, out):
+    """Monta el modelo detallado de doce actuadores a partir del ZIP del autor de las mallas.
+
+    Ajusta piezas, añade las torsiones de codo y las posturas, y exporta un STL y una captura.
+    El resultado es material derivado de terceros: se escribe en `salidas/` y no se publica.
+    """
     parts = assemble(archive, out, 'Mano2')
     meshes = out/'mallas'
     # Deja visibles la rótula y la muñeca conservando las cotas de los pivotes.

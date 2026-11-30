@@ -14,6 +14,7 @@ from learn import Crawl
 
 
 def load(path):
+    """Lee un checkpoint y rechaza los obtenidos con otro modelo."""
     checkpoint = json.loads(path.read_text(encoding='utf-8'))
     if checkpoint['xml_sha256'] != model_hash():
         raise ValueError(f'El modelo no coincide con el checkpoint {path}')
@@ -49,6 +50,7 @@ def walk_video(weights, seed, dest):
 
 
 def main():
+    """Graba el ensayo mediano de la marcha y de la rodadura indicadas, con su resumen."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('marcha',type=Path)
     parser.add_argument('rodadura',type=Path)

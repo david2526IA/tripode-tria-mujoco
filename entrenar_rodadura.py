@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent
 MODEL = ROOT/'salidas/gekko-detallado/gekko.xml'
 OUT = ROOT/'salidas/rodadura-rl'
 OFFSETS = np.arange(3)*2*np.pi/3
+# Pasos de física por cada consigna (20 ms).
 STEPS = 10
 INIT = np.array([0., .15, 1.25, -1.48])
 # Al iniciar CEM solo son no nulos el sesgo y los dos coeficientes gravitatorios.
@@ -24,6 +25,7 @@ SIGMA = np.array([[.5,.55,.55],[.55,.55,.55],[.45,.65,.65],[.45,.5,.5]])
 class Wheel:
     """Un modelo por proceso para mantener independientes los contactos y el estado."""
     def __init__(self):
+        """Carga el modelo y localiza chasis, suelo, carcasa y las tres manos."""
         self.m = mujoco.MjModel.from_xml_path(str(MODEL))
         self.d = mujoco.MjData(self.m)
         self.base = self.m.body('base').id
@@ -34,11 +36,13 @@ class Wheel:
         self.force = np.zeros(6)
 
     def command(self, values):
+        """Reparte una matriz 3×4 (brazo × articulación) entre los doce actuadores."""
         # En el MJCF los nueve servos principales preceden a las tres torsiones.
         self.d.ctrl[:9] = values[:,:3].ravel()
         self.d.ctrl[9:] = values[:,3]
 
     def reset(self, seed):
+        """Coloca la esfera de canto y en reposo, con fase, inclinación y fricción según la semilla."""
         m,d = self.m,self.d
         rng = np.random.default_rng(seed)
         mujoco.mj_resetData(m,d)
@@ -47,6 +51,7 @@ class Wheel:
         tilt = -np.pi/2 + rng.uniform(-.045,.045)
         c,s = np.cos(tilt/2),np.sin(tilt/2)
         a,b = np.cos(phase/2),np.sin(phase/2)
+        # Cuaternión: giro `phase` sobre Z propio e inclinación `tilt` sobre X (cerca de -90 grados).
         d.qpos[:7] = [0,0,.27,c*a,s*a,-s*b,c*b]
         d.qpos[7:] = np.tile(INIT[[0,1,3,2]],3)
         self.command(np.tile(INIT,(3,1)))
@@ -138,6 +143,7 @@ def save(path, value):
 
 
 def model_hash():
+    """SHA-256 del MJCF: liga cada checkpoint al modelo con el que se obtuvo."""
     return hashlib.sha256(MODEL.read_bytes()).hexdigest()
 
 
@@ -180,6 +186,7 @@ def train(args):
             rewards = average_returns(trials)
             elite = policies[np.argsort(rewards)[-max(3,args.poblacion//5):]]
             mean = elite.mean(0)
+            # Suavizado de la dispersión, con un mínimo para que la búsqueda no se colapse.
             sigma = np.maximum(.12, .25*sigma+.75*elite.std(0))
             candidates = [elite[-1],mean] + ([] if best is None else [best])
             valid_seeds = [8101,8102,8103]
@@ -241,6 +248,7 @@ def record(wheel,w,duration,dest,seed=17001):
             ['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','720x480',
              '-r','25','-i','-','-c:v','libx264','-pix_fmt','yuv420p',str(dest.with_suffix('.mp4'))],stdin=PIPE) as proc:
         def capture(m,d):
+            """Renderiza siguiendo al robot, rotula y guarda la captura de referencia (2,02 s)."""
             camera.lookat[:] = [d.qpos[0],d.qpos[1],.16]
             renderer.update_scene(d,camera=camera)
             rgb = Image.fromarray(renderer.render())

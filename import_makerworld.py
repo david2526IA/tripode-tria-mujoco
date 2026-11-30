@@ -20,16 +20,19 @@ SOURCE = 'https://makerworld.com/es/models/2950949-metal-gear-solid-dwarf-gekko#
 
 
 def unit(vector):
+    """Vector unitario."""
     return vector / np.linalg.norm(vector)
 
 
 def mesh_frame(start, end, normal):
+    """Base ortonormal con X de `start` a `end` y Z cercano a `normal`."""
     x = unit(np.subtract(end, start))
     y = unit(np.cross(normal, x))
     return np.column_stack((x, y, np.cross(x, y)))
 
 
 def pieces(hand):
+    """Para cada pieza: nombre, enlace, fichero, origen, rotación, escala (mm) y destino."""
     # Los puntos de origen están en mm en el sistema de coordenadas de cada STL.
     shoulder = np.array([32.60, -12.675, 0])
     angle = -atan2(shoulder[1], shoulder[0])
@@ -54,6 +57,7 @@ def pieces(hand):
 
 
 def assemble(archive, output, hand):
+    """Extrae las mallas del ZIP, las lleva al sistema de cada enlace y las escribe."""
     output.mkdir(parents=True, exist_ok=True)
     meshes = output/'mallas'
     meshes.mkdir(exist_ok=True)
@@ -83,6 +87,7 @@ def assemble(archive, output, hand):
 
 
 def mjcf(source, target, parts):
+    """Copia un MJCF cambiando solo la apariencia: las mallas importadas no colisionan."""
     xml = ET.parse(source)
     root = xml.getroot()
     root.set('model', 'gekko_makerworld')
@@ -111,6 +116,7 @@ def mjcf(source, target, parts):
 
 
 def urdf(target, parts):
+    """Lo mismo para el URDF."""
     xml = ET.parse(ROOT/'tria.urdf')
     root = xml.getroot()
     root.set('name', 'gekko_makerworld')
@@ -128,6 +134,7 @@ def urdf(target, parts):
 
 
 def generate(archive, output, hand):
+    """Monta los modelos y verifica que masas, inercias y apoyos no cambian."""
     parts = assemble(archive, output, hand)
     mjcf(ROOT/'tria.xml', output/'gekko.xml', parts)
     mjcf(ROOT/'tria-rampa.xml', output/'gekko-rampa.xml', parts)

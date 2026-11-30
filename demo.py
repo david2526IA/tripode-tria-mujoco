@@ -28,11 +28,13 @@ ALTERNATING_PHASES = (
     (.02991457393, .01615874775, .06795013643, .00722901291, .01491293714, .07315510372),
     (.02540449497, .04413939344, .07339549441, .02280187343, .02154578495, .00901891917),
 )
+# Muestras por paso (4,92 s a 25 Hz) y fuerza (N) a partir de la cual un extremo apoya.
 FRAMES = 123
 CONTACT_FORCE = .1
 
 
 def setup(model_path=ROOT/'tria.xml'):
+    """Carga el modelo en la postura `apoyo` y deja asentar los contactos 750 pasos (1,5 s)."""
     model = mujoco.MjModel.from_xml_path(str(model_path))
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, model.key('apoyo').id)
@@ -41,6 +43,7 @@ def setup(model_path=ROOT/'tria.xml'):
 
 
 def smooth(t):
+    """Rampa de coseno de 0 a 1 para t en [0, 1]; satura fuera, sin saltos de velocidad."""
     return .5 - .5*cos(pi*np.clip(t, 0, 1))
 
 
@@ -54,6 +57,8 @@ def targets(data, active, advance, backshift, pre_shift, crouch, retract, elevat
     forward_goal = np.array([advance, 0, 0])
 
     def control(t):
+        """Consignas de las articulaciones en el instante `t` (s) del paso."""
+        # Primero se desplaza el peso lejos del brazo activo; después se levanta y avanza.
         shift = smooth((t-.5)/1.2) * (1-smooth((t-3.3)/.9))
         lift = smooth((t-1.8)/.5) * (1-smooth((t-2.8)/.45))
         center = (origin - (pre_shift*shift+backshift*lift)*radial - crouch*shift*vertical
@@ -63,9 +68,11 @@ def targets(data, active, advance, backshift, pre_shift, crouch, retract, elevat
             delta = target - center - mount(yaw)
             if index == active:
                 delta += lift*(elevation*vertical-retract*radial) + smooth((t-2.25)/.9)*forward_goal
+            # Cinemática inversa: el objetivo se pasa al plano del brazo (alcance y altura).
             forward = cos(yaw)*delta[0] + sin(yaw)*delta[1]
             lateral = -sin(yaw)*delta[0] + cos(yaw)*delta[1]
             reach, z = hypot(forward, lateral), delta[2]
+            # Dos eslabones: el codo sale del teorema del coseno y el hombro, del ángulo restante.
             knee = acos(np.clip((reach**2+z**2-UPPER**2-LOWER**2)/(2*UPPER*LOWER), -1, 1))
             hip = atan2(-z, reach)-atan2(LOWER*sin(knee), UPPER+LOWER*cos(knee))
             action.extend(np.clip([atan2(lateral, forward), hip, knee],
@@ -76,6 +83,11 @@ def targets(data, active, advance, backshift, pre_shift, crouch, retract, elevat
 
 
 def motion(model, data, phases, start=0, physics_steps=None):
+    """Ejecuta una fase por brazo activo y entrega una muestra cada 1/FPS segundos.
+
+    Cada muestra es `(brazo, fotograma, apoyos mínimos, fuerza mínima, elevación del extremo)`;
+    los mínimos se toman sobre todos los pasos de física del intervalo.
+    """
     # La cadencia opcional cambia el tiempo físico por muestra de la trayectoria.
     steps = physics_steps if physics_steps is not None else round(1/FPS/model.opt.timestep)
     floor = model.geom('floor').id
@@ -88,6 +100,7 @@ def motion(model, data, phases, start=0, physics_steps=None):
             target = np.array(control(frame/FPS))
             minimum = 3
             minimum_force = float('inf')
+            # La consigna se interpola para no dar escalones a los servos.
             increment = (target-previous)/steps
             for k in range(1, steps+1):
                 data.ctrl[:len(target)] = previous + k*increment
@@ -103,6 +116,11 @@ def motion(model, data, phases, start=0, physics_steps=None):
 
 
 def report(model, data, callback=None, phases=PHASES):
+    """Ejecuta la secuencia y resume apoyos, fuerzas y desplazamiento.
+
+    Devuelve `(resultado, filas)`. `callback(brazo, fotograma, fila, destacado)` permite grabar;
+    `destacado` marca el fotograma más representativo de cada brazo.
+    """
     initial = data.qpos[:3].copy()
     rows, peaks = [], [0.0]*3
     balance = [0]*3
@@ -121,6 +139,7 @@ def report(model, data, callback=None, phases=PHASES):
         if not mask[active] and mask.sum() == 2 and clearance > 0:
             peaks[active] = max(peaks[active], clearance)
             balance[active] += 1
+        # En el paso alternado interesa la mayor elevación; en el continuo, el mayor recorrido.
         still_metric = (clearance if not mask[active] and mask.sum() == 2 else 0) if phases == ALTERNATING_PHASES else distance
         take_still = still_metric > captured[active]+.0002
         if take_still:
@@ -146,6 +165,7 @@ def report(model, data, callback=None, phases=PHASES):
 
 
 def run(output=None, verify=False, alternating=False, model_path=ROOT/'tria.xml', custom_phases=None):
+    """Abre el visor, solo verifica los apoyos o graba vídeo, capturas y datos en `output`."""
     model, data = setup(model_path)
     # Las pruebas de marcha pueden reproducir sus fases guardadas.
     phases = custom_phases if custom_phases is not None else (ALTERNATING_PHASES if alternating else PHASES)
@@ -180,6 +200,7 @@ def run(output=None, verify=False, alternating=False, model_path=ROOT/'tria.xml'
               '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(output/'tria-mujoco.mp4')]
     with mujoco.Renderer(model, HEIGHT, WIDTH) as renderer, subprocess.Popen(encode, stdin=subprocess.PIPE) as process:
         def capture(active, frame, row, still):
+            """Renderiza el fotograma, le añade fase y fuerzas y lo envía a FFmpeg."""
             renderer.update_scene(data, camera=camera)
             rgb = Image.fromarray(renderer.render())
             draw = ImageDraw.Draw(rgb)

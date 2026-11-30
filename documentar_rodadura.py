@@ -11,6 +11,7 @@ from entrenar_rodadura import ROOT, Wheel, record
 
 
 def read(path):
+    """Lee un JSON en UTF-8."""
     return json.loads(path.read_text(encoding='utf-8'))
 
 
@@ -20,6 +21,7 @@ def curve(history, output):
     image = Image.new('RGB', (width,height), '#f6f5f0')
     pen = ImageDraw.Draw(image)
     def label_font(size):
+        """Primera fuente TrueType disponible; la de Pillow como último recurso."""
         for family in ('arial.ttf','DejaVuSans.ttf'):
             try:
                 return ImageFont.truetype(family,size)
@@ -35,6 +37,7 @@ def curve(history, output):
     high = max(high,low+.5)
 
     def xy(i, value):
+        """Pasa (índice de generación, valor) a píxeles de la gráfica."""
         return (left+i*(right-left)/max(1,len(history)-1), bottom-(value-low)*(bottom-top)/(high-low))
 
     pen.text((left,13),'Rodadura en plano | Retorno por generación',fill='#171920',font=label_font(27))
