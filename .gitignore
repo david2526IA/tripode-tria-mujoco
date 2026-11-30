@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+*.FCStd[0-9]*
+*.FCBak
+salidas/
+entrenamientos/
+.deps/
+
+# Material que no se publica: rutas locales o derivado de mallas de terceros.
+HANDOFF.md
+cad/tria.blend
+*.zip
+evidencia/rodadura-rl/*.mp4
+evidencia/rodadura-rl/rodadura.png
+evidencia/rodadura-rl/progreso/

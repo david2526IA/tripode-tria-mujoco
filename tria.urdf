@@ -1,0 +1,329 @@
+<?xml version='1.0' encoding='utf-8'?>
+<robot name="tria">
+  <mujoco>
+    <compiler strippath="false" discardvisual="false" />
+  </mujoco>
+  <link name="base">
+    <inertial>
+      <origin xyz="0 0 0" />
+      <mass value="1.1" />
+      <inertia ixx="0.002" iyy="0.002" izz="0.002" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="base_mesh">
+      <geometry>
+        <mesh filename="stl/base.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_base">
+        <color rgba=".14 .17 .19 1" />
+      </material>
+    </visual>
+    <visual name="baliza_0">
+      <origin xyz="0.034 0.05888972746 -0.008" rpy="0 1.570796327 1.047197551" />
+      <geometry>
+        <cylinder radius=".0035" length=".005" />
+      </geometry>
+      <material name="baliza">
+        <color rgba=".30 .86 .97 1" />
+      </material>
+    </visual>
+    <visual name="baliza_1">
+      <origin xyz="0.034 0.05888972746 0" rpy="0 1.570796327 1.047197551" />
+      <geometry>
+        <cylinder radius=".0035" length=".005" />
+      </geometry>
+      <material name="baliza">
+        <color rgba=".30 .86 .97 1" />
+      </material>
+    </visual>
+    <visual name="baliza_2">
+      <origin xyz="0.034 0.05888972746 0.008" rpy="0 1.570796327 1.047197551" />
+      <geometry>
+        <cylinder radius=".0035" length=".005" />
+      </geometry>
+      <material name="baliza">
+        <color rgba=".30 .86 .97 1" />
+      </material>
+    </visual>
+    <collision name="base_collision">
+      <geometry>
+        <sphere radius="0.068" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="A_hub">
+    <inertial>
+      <origin xyz="0 0 0" />
+      <mass value="0.105" />
+      <inertia ixx="2.5e-05" iyy="2.5e-05" izz="2.5e-05" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="A_hub_mesh">
+      <geometry>
+        <mesh filename="stl/hub.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_hub">
+        <color rgba=".43 .34 .22 1" />
+      </material>
+    </visual>
+    <collision name="A_hub_collision">
+      <geometry>
+        <sphere radius=".018" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="A_yaw" type="revolute">
+    <origin xyz="0.062 0 0" rpy="0 0 0" />
+    <parent link="base" />
+    <child link="A_hub" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.95" upper="0.95" effort="3" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="A_upper">
+    <inertial>
+      <origin xyz="0.051 0 0" />
+      <mass value="0.18" />
+      <inertia ixx="2.4e-05" iyy="0.00022" izz="0.00022" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="A_upper_mesh">
+      <geometry>
+        <mesh filename="stl/upper.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_upper">
+        <color rgba=".19 .23 .25 1" />
+      </material>
+    </visual>
+    <collision name="A_upper_collision">
+      <geometry>
+        <cylinder radius=".012" length="0.102" />
+      </geometry>
+      <origin xyz="0.051 0 0" rpy="0 1.57079632679 0" />
+    </collision>
+  </link>
+  <joint name="A_hip" type="revolute">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="A_hub" />
+    <child link="A_upper" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.75" upper="1.15" effort="6" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="A_lower">
+    <inertial>
+      <origin xyz="0.0684 0 0" />
+      <mass value="0.15" />
+      <inertia ixx="2.6e-05" iyy="0.00026" izz="0.00026" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="A_lower_mesh">
+      <geometry>
+        <mesh filename="stl/lower.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_lower">
+        <color rgba=".12 .15 .17 1" />
+      </material>
+    </visual>
+    <collision name="A_lower_collision">
+      <geometry>
+        <cylinder radius=".010" length="0.12" />
+      </geometry>
+      <origin xyz="0.06 0 0" rpy="0 1.57079632679 0" />
+    </collision>
+    <collision name="foot_A_lower">
+      <origin xyz="0.12 0 0" />
+      <geometry>
+        <sphere radius="0.022" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="A_knee" type="revolute">
+    <origin xyz="0.102 0 0" rpy="0 0 0" />
+    <parent link="A_upper" />
+    <child link="A_lower" />
+    <axis xyz="0 1 0" />
+    <limit lower="0.15" upper="2.2" effort="6" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="B_hub">
+    <inertial>
+      <origin xyz="0 0 0" />
+      <mass value="0.105" />
+      <inertia ixx="2.5e-05" iyy="2.5e-05" izz="2.5e-05" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="B_hub_mesh">
+      <geometry>
+        <mesh filename="stl/hub.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_hub">
+        <color rgba=".43 .34 .22 1" />
+      </material>
+    </visual>
+    <collision name="B_hub_collision">
+      <geometry>
+        <sphere radius=".018" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="B_yaw" type="revolute">
+    <origin xyz="-0.031 0.05369357503 0" rpy="0 0 2.094395102" />
+    <parent link="base" />
+    <child link="B_hub" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.95" upper="0.95" effort="3" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="B_upper">
+    <inertial>
+      <origin xyz="0.051 0 0" />
+      <mass value="0.18" />
+      <inertia ixx="2.4e-05" iyy="0.00022" izz="0.00022" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="B_upper_mesh">
+      <geometry>
+        <mesh filename="stl/upper.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_upper">
+        <color rgba=".19 .23 .25 1" />
+      </material>
+    </visual>
+    <collision name="B_upper_collision">
+      <geometry>
+        <cylinder radius=".012" length="0.102" />
+      </geometry>
+      <origin xyz="0.051 0 0" rpy="0 1.57079632679 0" />
+    </collision>
+  </link>
+  <joint name="B_hip" type="revolute">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="B_hub" />
+    <child link="B_upper" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.75" upper="1.15" effort="6" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="B_lower">
+    <inertial>
+      <origin xyz="0.0684 0 0" />
+      <mass value="0.15" />
+      <inertia ixx="2.6e-05" iyy="0.00026" izz="0.00026" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="B_lower_mesh">
+      <geometry>
+        <mesh filename="stl/lower.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_lower">
+        <color rgba=".12 .15 .17 1" />
+      </material>
+    </visual>
+    <collision name="B_lower_collision">
+      <geometry>
+        <cylinder radius=".010" length="0.12" />
+      </geometry>
+      <origin xyz="0.06 0 0" rpy="0 1.57079632679 0" />
+    </collision>
+    <collision name="foot_B_lower">
+      <origin xyz="0.12 0 0" />
+      <geometry>
+        <sphere radius="0.022" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="B_knee" type="revolute">
+    <origin xyz="0.102 0 0" rpy="0 0 0" />
+    <parent link="B_upper" />
+    <child link="B_lower" />
+    <axis xyz="0 1 0" />
+    <limit lower="0.15" upper="2.2" effort="6" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="C_hub">
+    <inertial>
+      <origin xyz="0 0 0" />
+      <mass value="0.105" />
+      <inertia ixx="2.5e-05" iyy="2.5e-05" izz="2.5e-05" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="C_hub_mesh">
+      <geometry>
+        <mesh filename="stl/hub.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_hub">
+        <color rgba=".43 .34 .22 1" />
+      </material>
+    </visual>
+    <collision name="C_hub_collision">
+      <geometry>
+        <sphere radius=".018" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="C_yaw" type="revolute">
+    <origin xyz="-0.031 -0.05369357503 0" rpy="0 0 4.188790205" />
+    <parent link="base" />
+    <child link="C_hub" />
+    <axis xyz="0 0 1" />
+    <limit lower="-0.95" upper="0.95" effort="3" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="C_upper">
+    <inertial>
+      <origin xyz="0.051 0 0" />
+      <mass value="0.18" />
+      <inertia ixx="2.4e-05" iyy="0.00022" izz="0.00022" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="C_upper_mesh">
+      <geometry>
+        <mesh filename="stl/upper.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_upper">
+        <color rgba=".19 .23 .25 1" />
+      </material>
+    </visual>
+    <collision name="C_upper_collision">
+      <geometry>
+        <cylinder radius=".012" length="0.102" />
+      </geometry>
+      <origin xyz="0.051 0 0" rpy="0 1.57079632679 0" />
+    </collision>
+  </link>
+  <joint name="C_hip" type="revolute">
+    <origin xyz="0 0 0" rpy="0 0 0" />
+    <parent link="C_hub" />
+    <child link="C_upper" />
+    <axis xyz="0 1 0" />
+    <limit lower="-1.75" upper="1.15" effort="6" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+  <link name="C_lower">
+    <inertial>
+      <origin xyz="0.0684 0 0" />
+      <mass value="0.15" />
+      <inertia ixx="2.6e-05" iyy="0.00026" izz="0.00026" ixy="0" ixz="0" iyz="0" />
+    </inertial>
+    <visual name="C_lower_mesh">
+      <geometry>
+        <mesh filename="stl/lower.stl" scale=".001 .001 .001" />
+      </geometry>
+      <material name="tria_lower">
+        <color rgba=".12 .15 .17 1" />
+      </material>
+    </visual>
+    <collision name="C_lower_collision">
+      <geometry>
+        <cylinder radius=".010" length="0.12" />
+      </geometry>
+      <origin xyz="0.06 0 0" rpy="0 1.57079632679 0" />
+    </collision>
+    <collision name="foot_C_lower">
+      <origin xyz="0.12 0 0" />
+      <geometry>
+        <sphere radius="0.022" />
+      </geometry>
+    </collision>
+  </link>
+  <joint name="C_knee" type="revolute">
+    <origin xyz="0.102 0 0" rpy="0 0 0" />
+    <parent link="C_upper" />
+    <child link="C_lower" />
+    <axis xyz="0 1 0" />
+    <limit lower="0.15" upper="2.2" effort="6" velocity="8" />
+    <dynamics damping=".17" />
+  </joint>
+</robot>

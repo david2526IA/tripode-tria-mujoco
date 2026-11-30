@@ -1,0 +1,7 @@
+{
+  "folders": [{ "name": "Gekko MuJoCo RL", "path": "." }],
+  "settings": {
+    "files.exclude": { "**/__pycache__": true, ".deps": true },
+    "search.exclude": { "**/entrenamientos/**": true, "**/salidas/**": true }
+  }
+}

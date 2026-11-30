@@ -1,0 +1,14 @@
+{
+  "seed": 142,
+  "population": 40,
+  "generations": 50,
+  "resume": null,
+  "workers": 6,
+  "python": "3.11.15",
+  "numpy": "2.4.6",
+  "mujoco": "3.5.0",
+  "xml_sha256": "0350a695a7735ce7020fd05abb4cf717983d5db61435ff279a8d140098c1a6dc",
+  "train_s": 3.6,
+  "validation_s": 6.0,
+  "test_s": 15.0
+}
