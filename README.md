@@ -120,6 +120,7 @@ La [guía de VS Code](docs/VS-Code.md) contiene las tareas para iniciar, reanuda
 - Es un prototipo de investigación personal: no hay robot físico ni calibración de masas, pares o fricción.
 - Las pruebas cubren la importación, los dos apoyos, la rampa y lo que no debe publicarse; no cubren el entrenamiento.
 - La integración continua ejecuta esas pruebas y busca errores estáticos en Linux, sin render ni GPU.
+- Módulos, clases y funciones llevan docstring en español. Varios parámetros de las maniobras son valores ajustados sin que el código explique cómo se obtuvieron.
 - El acabado CAD y Blender está pendiente: [`diseno/ENCARGO.md`](diseno/ENCARGO.md).
 
 ## Licencia

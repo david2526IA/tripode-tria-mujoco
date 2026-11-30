@@ -15,6 +15,7 @@ OUT = ROOT/'salidas'/'marcha-adaptativa'
 def score(env, params, seed, reward_v2=False):
     """Evalúa un ciclo completo. El tiempo real depende de la cadencia elegida."""
     env.reset(seed)
+    # 18 multiplicadores de forma (3 fases × 6) y, al final, los pasos de física por muestra.
     phases = tuple(map(tuple,np.array(ALTERNATING_PHASES)*params[:18].reshape(3,6)))
     steps = int(round(params[-1]))
     weak = frames = 0
@@ -22,6 +23,7 @@ def score(env, params, seed, reward_v2=False):
     for _,_,contacts,_,_ in motion(env.model,env.data,phases,physics_steps=steps):
         weak += contacts < 2
         frames += 1
+        # Mitad del ciclo (3 fases de 123 muestras), para medir el avance de cada mitad.
         if frames == 185:
             half_x = float(env.data.qpos[0])
         if env.data.qpos[2] < .10:
@@ -72,14 +74,17 @@ def train(generations, reward_v2=False, seed_checkpoint=None):
     validation = (48101,48102,48103)
 
     def measure(parameters,seeds):
+        """Ensayos de unos mismos parámetros en varias semillas."""
         return [score(env,parameters,s,reward_v2) for s in seeds]
 
     def average(trials):
+        """Retorno medio de un lote de ensayos."""
         return float(np.mean([r['recompensa'] for r in trials]))
 
     for i in range(start+1,start+generations+1):
         # Cada candidato tiene dos ensayos y los mejores se comprueban en semillas fijas.
         population = rng.normal(mean,sigma,(16,len(mean)))
+        # Multiplicadores entre 0,35 y 2,4; cadencia entre 5 y 24 pasos por muestra.
         population = np.clip(population,[*.35*np.ones(18),5],[*2.4*np.ones(18),24])
         population[0] = best
         seeds = (50000+2*i,50001+2*i)
