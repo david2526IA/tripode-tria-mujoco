@@ -33,15 +33,20 @@ def versionados():
 
 
 class PublicacionTest(unittest.TestCase):
+    """Reglas sobre el contenido versionado."""
+
     def test_sin_material_excluido(self):
+        """Ni traspasos locales, ni escenas con rutas, ni grabaciones con mallas ajenas."""
         encontrados = [n for n in versionados() if any(fnmatch.fnmatch(n, p) for p in PROHIBIDOS)]
         self.assertEqual(encontrados, [])
 
     def test_solo_las_mallas_propias(self):
+        """Los únicos STL son las cuatro piezas de Tria."""
         mallas = {n for n in versionados() if n.lower().endswith('.stl')}
         self.assertEqual(mallas, STL_PROPIOS)
 
     def test_sin_rutas_personales(self):
+        """Ningún fichero contiene la ruta de la carpeta personal de un equipo."""
         con_ruta = [n for n in versionados() if RUTA_PERSONAL.search((ROOT/n).read_bytes())]
         self.assertEqual(con_ruta, [])
 

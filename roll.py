@@ -14,11 +14,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 from demo import HEIGHT, ROOT, WIDTH, FPS
 
+# Pendiente de la rampa en grados y postura plegada repetida en los tres brazos.
 SLOPE = 28
 TUCK = (0, .87, 2.19)*3
 
 
 def build_ramp():
+    """Genera `tria-rampa.xml`: inclina el suelo y añade la postura inicial `plegado`."""
     path = ROOT/'tria-rampa.xml'
     xml = ET.parse(ROOT/'tria.xml')
     xml.getroot().set('model', 'tria_rampa')
@@ -35,6 +37,10 @@ def build_ramp():
 
 
 def run(output=None, model_path=ROOT/'tria-rampa.xml'):
+    """Deja rodar el robot plegado durante 70 fotogramas (2,8 s) y mide avance, giro y contacto.
+
+    Con `output`, además graba el vídeo, dos capturas y `resultado.json`.
+    """
     model = mujoco.MjModel.from_xml_path(str(model_path))
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, model.key('plegado').id)
@@ -47,11 +53,13 @@ def run(output=None, model_path=ROOT/'tria-rampa.xml'):
     base = model.body('base').id
 
     def simulate(capture=None):
+        """Avanza la física acumulando el giro y los pasos con la carcasa en el suelo."""
         nonlocal angle, shell_frames
         for frame in range(70):
             for _ in range(round(1/FPS/model.opt.timestep)):
                 mujoco.mj_step(model, data)
                 mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_BODY, base, velocity, 0)
+                # Integral de la velocidad angular mundial alrededor de Y: vueltas dadas.
                 angle += velocity[1]*model.opt.timestep
                 shell_frames += any({contact.geom1, contact.geom2} == {shell, floor} for contact in data.contact)
             if capture is not None:
@@ -72,6 +80,7 @@ def run(output=None, model_path=ROOT/'tria-rampa.xml'):
                   '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(output/'tria-rampa.mp4')]
         with mujoco.Renderer(model, HEIGHT, WIDTH) as renderer, subprocess.Popen(encode, stdin=subprocess.PIPE) as process:
             def capture(frame):
+                """Renderiza con la cámara siguiendo al robot y guarda las capturas elegidas."""
                 camera.lookat[:] = data.qpos[:3]
                 renderer.update_scene(data, camera=camera)
                 image = Image.fromarray(renderer.render())
