@@ -65,7 +65,7 @@ python -m venv .venv
 # Instala las versiones usadas en la verificación.
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# Prueba la importación y los dos patrones de apoyo sin abrir el visor.
+# Prueba la importación, los dos patrones de apoyo, la rampa y las reglas de publicación.
 .\.venv\Scripts\python.exe -m unittest -v
 
 # Visualiza la secuencia de tres apoyos.
@@ -118,8 +118,8 @@ La [guía de VS Code](docs/VS-Code.md) contiene las tareas para iniciar, reanuda
 ## Estado y límites
 
 - Es un prototipo de investigación personal: no hay robot físico ni calibración de masas, pares o fricción.
-- Las cuatro pruebas cubren la importación, los dos apoyos y la rampa; no cubren el entrenamiento.
-- El código tiene pocos comentarios y aún no hay integración continua.
+- Las pruebas cubren la importación, los dos apoyos, la rampa y lo que no debe publicarse; no cubren el entrenamiento.
+- La integración continua ejecuta esas pruebas y busca errores estáticos en Linux, sin render ni GPU.
 - El acabado CAD y Blender está pendiente: [`diseno/ENCARGO.md`](diseno/ENCARGO.md).
 
 ## Licencia

@@ -1,0 +1,48 @@
+name: Calidad del repositorio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calidad-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Pruebas y errores estáticos (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Obtener el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Preparar Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Instalar dependencias fijadas
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Revisar errores estáticos
+        run: python -m ruff check .
+
+      - name: Compilar todos los guiones, incluidos los de FreeCAD y Blender
+        run: python -m compileall -q .
+
+      # Las pruebas simulan sin renderizar, así que no hace falta OpenGL ni pantalla.
+      - name: Ejecutar pruebas
+        run: python -m unittest -v

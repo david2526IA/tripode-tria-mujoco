@@ -1,6 +1,5 @@
 """Entrena pasos alternos y cadencia con el mismo Gekko de 12 actuadores."""
 import argparse
-from pathlib import Path
 import json
 import os
 
