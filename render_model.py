@@ -14,6 +14,7 @@ from design import BEACON_ANGLE, BEACON_HEIGHTS, HEIGHT, LEGS, REST, UPPER, moun
 
 
 def material(name, color, roughness, metal, emission=0):
+    """Material PBR con color, rugosidad, metalicidad y emisión."""
     paint = bpy.data.materials.new(name)
     paint.diffuse_color = (*color, 1)
     paint.use_nodes = True
@@ -27,6 +28,7 @@ def material(name, color, roughness, metal, emission=0):
 
 
 def pose(raised=False):
+    """Genera `(objeto, pieza, matriz)` de las diez piezas; `raised` levanta el brazo C."""
     centered = Matrix.Translation((0, 0, HEIGHT))
     yield 'Chasis', 'base', centered
     for name, azimuth in LEGS:
@@ -40,10 +42,12 @@ def pose(raised=False):
 
 
 def aim(obj, target):
+    """Orienta una cámara o luz hacia el punto `target`."""
     obj.rotation_euler = (Vector(target)-obj.location).to_track_quat('-Z', 'Y').to_euler()
 
 
 def lighting(name, xyz, intensity, size, color):
+    """Añade una luz de área apuntando al robot."""
     source = bpy.data.lights.new(name, 'AREA')
     source.energy, source.size, source.color = intensity, size, color
     fixture = bpy.data.objects.new(name, source)
@@ -53,6 +57,7 @@ def lighting(name, xyz, intensity, size, color):
 
 
 def build(destination):
+    """Monta la escena con materiales, luces y cámara, la guarda y renderiza la vista de estudio."""
     destination.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
@@ -65,6 +70,7 @@ def build(destination):
         if kind not in prototypes:
             bpy.ops.wm.stl_import(filepath=str(ROOT/'stl'/f'{kind}.stl'))
             obj = bpy.context.selected_objects[0]
+            # Los STL están en milímetros; Blender trabaja aquí en metros.
             obj.data.transform(Matrix.Scale(.001, 4))
             prototypes[kind] = obj.data
             obj.data.materials.append(paints[kind])

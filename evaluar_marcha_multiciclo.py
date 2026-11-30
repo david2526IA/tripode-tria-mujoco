@@ -38,6 +38,7 @@ def trial(env, weights, seed, cycles):
 
 
 def main():
+    """Compara la marcha nominal y la del checkpoint en las mismas ocho semillas."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checkpoint',type=Path)
     parser.add_argument('--ciclos',type=int,default=5)

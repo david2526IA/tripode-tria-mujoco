@@ -21,6 +21,7 @@ def evaluate(wheel, weights, seed, detailed=True):
     origin = None
 
     def measure(_, data):
+        """Guarda la posición horizontal respecto al primer fotograma."""
         nonlocal origin
         if origin is None:
             origin = data.qpos[:2].copy()
@@ -71,6 +72,7 @@ def train(wheel, initial, output, generations, provenance):
 
 
 def main(args):
+    """Evalúa un checkpoint en el pasillo y, si se pide, lo ajusta y graba el caso más difícil."""
     raw = args.checkpoint.read_bytes()
     checkpoint = json.loads(raw)
     if checkpoint['xml_sha256'] != model_hash():

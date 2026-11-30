@@ -14,6 +14,7 @@ V = App.Vector
 
 
 def link(length, width, end_width):
+    """Segmento de brazo: sólido de revolución a lo largo de X que se estrecha hacia el extremo (mm)."""
     sections = [(-9, 8), (4, width), (length*.34, width*1.13),
                 (length-10, end_width*.9), (length+8, end_width*.8)]
     wires = [Part.Wire([Part.Circle(V(x, 0, 0), V(1, 0, 0), r).toShape()])
@@ -22,16 +23,19 @@ def link(length, width, end_width):
 
 
 def pin(center, radius, length, axis):
+    """Cilindro desde `center` en la dirección `axis` (mm)."""
     return Part.makeCylinder(radius, length, V(*center), V(*axis))
 
 
 def rounded_link(start, end, radius):
+    """Barra con extremos esféricos entre dos puntos; se usa para los dedos."""
     a, b = V(*start), V(*end)
     delta = b-a
     return Part.makeCylinder(radius, delta.Length, a, delta).fuse(Part.makeSphere(radius,a)).fuse(Part.makeSphere(radius,b))
 
 
 def part_shapes():
+    """Los cuatro sólidos únicos en mm: carcasa, hombro, brazo y antebrazo con mano."""
     base = Part.makeSphere(SHELL*1000)
     for z in (-27, 27):
         groove = pin((0, 0, z-1.8), 75, 3.6, (0, 0, 1)).cut(
@@ -66,6 +70,7 @@ def part_shapes():
 
 
 def build():
+    """Valida los sólidos, exporta STL y monta las diez piezas en FCStd y STEP."""
     mesh_dir = ROOT / 'stl'
     cad_dir = ROOT / 'cad'
     mesh_dir.mkdir(exist_ok=True)
@@ -74,6 +79,7 @@ def build():
     for name, shape in shapes.items():
         if not shape.isValid() or len(shape.Solids) != 1:
             raise RuntimeError(f'Sólido inválido: {name}')
+        # Tolerancia de teselado en mm.
         vertices, facets = shape.tessellate(.16)
         Mesh.Mesh([[vertices[i] for i in face] for face in facets]).write(str(mesh_dir / f'{name}.stl'))
 
@@ -81,6 +87,7 @@ def build():
     compound = []
 
     def add(name, model, frame):
+        """Coloca una copia de un sólido en el ensamblaje."""
         part = doc.addObject('PartDesign::Feature', name)
         part.Shape = shapes[model].copy()
         part.Placement = frame

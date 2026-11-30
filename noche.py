@@ -25,6 +25,7 @@ GEKKO_XML_SHA256 = '0350a695a7735ce7020fd05abb4cf717983d5db61435ff279a8d140098c1
 
 
 def model_identity():
+    """Comprueba que el MJCF es el de la generación 75 y devuelve su identidad."""
     digest = roll.model_hash()
     if digest != GEKKO_XML_SHA256:
         raise ValueError('El XML no coincide con el Gekko detallado de la generación 75')
@@ -32,6 +33,7 @@ def model_identity():
 
 
 def now():
+    """Fecha y hora locales con zona, para estados y registros."""
     return datetime.now().astimezone().isoformat(timespec='seconds')
 
 
@@ -42,6 +44,7 @@ def latest(folder, prefix):
 
 
 def load(path):
+    """Lee un JSON, admitiendo la marca BOM que escribe PowerShell."""
     return json.loads(path.read_text(encoding='utf-8-sig'))
 
 
@@ -98,6 +101,7 @@ def march_video(checkpoint,dest):
              '-r','25','-i','-','-c:v','libx264','-pix_fmt','yuv420p',str(dest.with_suffix('.mp4'))],
             stdin=subprocess.PIPE) as proc:
         def capture(model,data):
+            """Renderiza un fotograma de marcha y guarda la captura a los 2 s."""
             nonlocal frames
             camera.lookat[:] = [data.qpos[0],data.qpos[1],.16]
             renderer.update_scene(data,camera=camera)
@@ -121,6 +125,7 @@ def march_video(checkpoint,dest):
 
 
 def rolling_video(checkpoint,dest):
+    """Graba 6 s del checkpoint de rodadura y guarda las métricas de ese ensayo."""
     weights = np.array(load(checkpoint)['weights'])
     wheel = roll.Wheel()
     roll.record(wheel,weights,6.,dest)
@@ -148,6 +153,7 @@ def replay(name):
 
 
 def night(args):
+    """Sesión larga: alterna habilidades hasta el plazo o hasta que exista el fichero `PARAR`."""
     identity = model_identity()
     RUN.mkdir(exist_ok=True)
     # Windows libera automáticamente este bloqueo incluso si termina el proceso.
@@ -162,9 +168,11 @@ def night(args):
         end = (datetime.now().astimezone()+timedelta(hours=args.horas)).isoformat(timespec='seconds')
         state = dict(pid=os.getpid(),inicio=now(),fin_previsto=end,tareas=args.tareas,bloques={},**identity)
         def status(stage,**extra):
+            """Publica el estado de la sesión de forma atómica."""
             roll.save(RUN/'estado.json',dict(**state,estado=stage,actualizado=now(),**extra))
         # Evita la suspensión por inactividad solo durante esta ejecución; la pantalla puede apagarse.
         power = ctypes.windll.kernel32.SetThreadExecutionState
+        # ES_CONTINUOUS | ES_SYSTEM_REQUIRED.
         power(0x80000001)
         next_video = dict.fromkeys(args.tareas,0.)
         try:
@@ -188,12 +196,14 @@ def night(args):
                             record(checkpoint,media/checkpoint.stem)
                         except (OSError, RuntimeError) as error:
                             print(f'Grabación de {name}: {error}',flush=True)
+                        # Como mucho un vídeo por habilidad y hora.
                         next_video[name] = time.monotonic()+3600
             status('detenido' if STOP.exists() else 'finalizado')
         except BaseException as error:
             status('interrumpido',detalle=repr(error))
             raise
         finally:
+            # ES_CONTINUOUS: devuelve a Windows su política de energía.
             power(0x80000000)
 
 

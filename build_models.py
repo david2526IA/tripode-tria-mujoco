@@ -10,24 +10,29 @@ ROOT = Path(__file__).resolve().parent
 KINDS = ('hub', 'upper', 'lower')
 JOINTS = ('yaw', 'hip', 'knee')
 AXES = ('0 0 1', '0 1 0', '0 1 0')
+# Posición del centro de masas a lo largo de cada segmento (m).
 CENTERS = {'base': 0, 'hub': 0, 'upper': UPPER/2, 'lower': LOWER*.57}
 BEACON_RGBA = '.30 .86 .97 1'
 
 
 def beacon_position(height):
+    """Posición XML de un indicador a la altura dada en mm, sobre la carcasa."""
     return values(.068 * cos(BEACON_ANGLE), .068 * sin(BEACON_ANGLE), height/1000)
 
 
 def values(*numbers):
+    """Formatea números para un atributo XML."""
     return ' '.join(f'{x:.10g}' for x in numbers)
 
 
 def write(root, name):
+    """Guarda el árbol XML sangrado en la raíz del proyecto."""
     ET.indent(root)
     ET.ElementTree(root).write(ROOT / name, encoding='utf-8', xml_declaration=True)
 
 
 def visual_urdf(link, kind):
+    """Añade la malla visual del enlace (STL en mm, escalado a m) y los indicadores del chasis."""
     visual = ET.SubElement(link, 'visual', name=f"{link.attrib['name']}_mesh")
     ET.SubElement(ET.SubElement(visual, 'geometry'), 'mesh', filename=f'stl/{kind}.stl', scale='.001 .001 .001')
     material = ET.SubElement(visual, 'material', name=f'tria_{kind}')
@@ -41,6 +46,7 @@ def visual_urdf(link, kind):
 
 
 def collision_urdf(link, kind):
+    """Colisiones simplificadas: esferas y cilindros, más estables y rápidos que las mallas."""
     collision = ET.SubElement(link, 'collision', name=f"{link.attrib['name']}_collision")
     geometry = ET.SubElement(collision, 'geometry')
     if kind == 'base':
@@ -58,10 +64,12 @@ def collision_urdf(link, kind):
 
 
 def urdf():
+    """Genera `tria.urdf`: chasis y tres cadenas de hombro, brazo y antebrazo."""
     root = ET.Element('robot', name='tria')
     ET.SubElement(ET.SubElement(root, 'mujoco'), 'compiler', strippath='false', discardvisual='false')
 
     def add_link(name, kind):
+        """Enlace con inercia, malla visual y colisión."""
         link = ET.SubElement(root, 'link', name=name)
         inertia = ET.SubElement(link, 'inertial')
         ET.SubElement(inertia, 'origin', xyz=values(CENTERS[kind], 0, 0))
@@ -92,6 +100,7 @@ def urdf():
 
 
 def mjcf():
+    """Genera `tria.xml`: escena con base libre, nueve servos de posición y tres sensores de contacto."""
     root = ET.Element('mujoco', model='tria')
     ET.SubElement(root, 'compiler', angle='radian', inertiafromgeom='false', meshdir='stl')
     ET.SubElement(root, 'option', timestep='.002', integrator='implicitfast')
@@ -115,12 +124,14 @@ def mjcf():
     contacts = ET.SubElement(root, 'contact')
 
     def add_body(parent, name, kind, **transform):
+        """Cuerpo con inercia explícita y malla solo visual."""
         body = ET.SubElement(parent, 'body', name=name, **transform)
         ET.SubElement(body, 'inertial', pos=values(CENTERS[kind], 0, 0), mass=values(MASS[kind]), diaginertia=values(*INERTIA[kind]))
         ET.SubElement(body, 'geom', type='mesh', mesh=kind, rgba=COLORS[kind], contype='0', conaffinity='0', group='2')
         return body
 
     def collision(body, shape, **params):
+        """Geometría de colisión invisible."""
         ET.SubElement(body, 'geom', type=shape, rgba='0 0 0 0', **params)
 
     base = add_body(world, 'base', 'base', pos=values(0, 0, HEIGHT))
@@ -131,6 +142,7 @@ def mjcf():
                       contype='0', conaffinity='0', group='2')
     collision(base, 'sphere', name='carcasa', size=values(SHELL-.003))
     for name, angle in LEGS:
+        # El hombro nace dentro de la carcasa: sin esta exclusión chocarían siempre.
         ET.SubElement(contacts, 'exclude', body1='base', body2=f'{name}_upper')
         parent = base
         frames = ({'pos': values(*mount(angle)), 'euler': values(0, 0, angle)},

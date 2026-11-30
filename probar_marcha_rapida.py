@@ -21,6 +21,7 @@ def trial(env, seed, phases, required_support):
 
 
 def main():
+    """Búsqueda aleatoria de 50 formas de paso, comparación en semillas reservadas y vídeo."""
     env = Crawl(MODEL)
     rng = np.random.default_rng(714)
     candidates = [PHASES,ALTERNATING_PHASES]
