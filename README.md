@@ -126,3 +126,5 @@ La [guía de VS Code](docs/VS-Code.md) contiene las tareas para iniciar, reanuda
 ## Licencia
 
 El código, el diseño de Tria y su evidencia se publican con licencia [MIT](LICENSE). Las mallas de terceros no se incluyen ni quedan cubiertas: ver [atribuciones](ATRIBUCIONES.md).
+
+**Autor** [David (@david2526IA)](https://github.com/david2526IA)
